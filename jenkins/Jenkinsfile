@@ -6,7 +6,6 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = "aws-cloud-cicd:v1"
         CONTAINER_NAME = "aws-cicd-app"
     }
 
@@ -22,6 +21,15 @@ pipeline {
                 bat '''
                     docker run --rm -v "%WORKSPACE%:/app" -w /app python:3.13-slim sh -c "python -m pip install --no-cache-dir -r requirements-dev.txt && python -m pytest -v --junitxml=test-results.xml"
                 '''
+            }
+        }
+
+        stage('Set Docker Image Tag') {
+            steps {
+                script {
+                    env.IMAGE_NAME = "aws-cloud-cicd:build-${env.BUILD_NUMBER}"
+                }
+                echo "Docker image: ${env.IMAGE_NAME}"
             }
         }
 
