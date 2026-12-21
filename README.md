@@ -1,362 +1,294 @@
 # AWS Cloud CI/CD Pipeline Automation
 
-
-
 ## Project Overview
 
+This project demonstrates an automated CI/CD pipeline using Jenkins, GitHub, Docker, Python, Flask, and Pytest.
 
+The pipeline retrieves application source code from GitHub, installs dependencies, executes automated tests, publishes JUnit test reports, builds uniquely tagged Docker images, and deploys the application.
 
-This project demonstrates an automated Continuous Integration (CI) pipeline using Jenkins, GitHub, Docker, Python, Flask, and Pytest.
+It also implements automated deployment health checks and rollback functionality. If a new deployment fails, the script restores the previously working Docker image.
 
-
-
-The pipeline automatically retrieves application source code from a GitHub repository, installs dependencies, executes automated tests, publishes JUnit test reports, and builds a Docker image.
-
-
-
-The project is designed to demonstrate practical DevOps CI/CD skills and provide a foundation for future AWS cloud deployment.
-
-
+The project currently runs locally on Windows using Jenkins and Docker Desktop. AWS cloud deployment is a planned future enhancement.
 
 ## Architecture
 
-
-
 ```text
-
-&#x20;      Developer
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;     GitHub Repository
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;        Jenkins
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20; Install Dependencies
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;   Run Pytest Tests
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;  Generate JUnit Report
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;   Build Docker Image
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;  Docker Container
-
-&#x20;          |
-
-&#x20;          v
-
-&#x20;   Flask Application
-
+          Developer
+              |
+              v
+       GitHub Repository
+              |
+              v
+           Jenkins
+              |
+              v
+       Source Code Checkout
+              |
+              v
+     Install Dependencies
+              |
+              v
+       Run Pytest Tests
+              |
+              v
+      Publish JUnit Report
+              |
+              v
+      Build Docker Image
+              |
+              v
+     Unique Image Tag
+              |
+              v
+     Deployment Script
+              |
+              v
+       Health Check
+              |
+        +-----+-----+
+        |           |
+      Success     Failure
+        |           |
+        v           v
+   Deployment    Rollback to
+    Complete    Previous Image
+                    |
+                    v
+              Health Check
 ```
-
-
 
 ## Technology Stack
 
-
-
 | Technology | Purpose |
-
 |---|---|
-
-| AWS | Planned cloud deployment |
-
-| Git \& GitHub | Source code management |
-
-| Jenkins | CI/CD automation |
-
+| Git and GitHub | Source code management |
+| Jenkins | CI/CD pipeline automation |
 | Docker | Application containerization |
-
 | Python | Application development |
-
 | Flask | Web application framework |
-
 | Pytest | Automated testing |
-
-| JUnit | Test report publishing |
-
-| PowerShell | Windows command-line operations |
-
-
+| JUnit | Test result reporting |
+| PowerShell | Deployment automation and scripting |
+| AWS | Planned future cloud deployment |
 
 ## Project Structure
 
-
-
 ```text
-
 AWS-Cloud-CI-CD-Pipeline-Automation/
-
-│
-
-├── app/
-
-│   ├── app.py
-
-│   └── requirements.txt
-
-│
-
-├── docker/
-
-│   └── Dockerfile
-
-│
-
-├── jenkins/
-
-│   └── Jenkinsfile
-
-│
-
-├── tests/
-
-│   └── test\_app.py
-
-│
-
-├── .dockerignore
-
-├── .gitignore
-
-├── requirements-dev.txt
-
-└── README.md
-
+|
++-- app/
+|   +-- app.py
+|   +-- requirements.txt
+|
++-- docker/
+|   +-- Dockerfile
+|
++-- jenkins/
+|   +-- Jenkinsfile
+|
++-- scripts/
+|   +-- deploy-with-rollback.ps1
+|
++-- tests/
+|   +-- test_app.py
+|
++-- .dockerignore
++-- .gitignore
++-- requirements-dev.txt
++-- README.md
 ```
 
-
-
-## CI Pipeline Stages
-
-
+## CI/CD Pipeline Stages
 
 ### 1. Source Code Checkout
 
-Jenkins retrieves the application source code from the GitHub repository.
+Jenkins retrieves application source code from the configured GitHub repository.
 
-
+The Jenkins job uses GitHub credentials to access the private repository and checks for changes through SCM polling.
 
 ### 2. Dependency Installation
 
-Docker runs a Python environment and installs the application and development dependencies.
-
-
+Docker runs a Python 3.13 environment and installs the application and development dependencies from `requirements-dev.txt`.
 
 ### 3. Automated Testing
 
-Pytest executes automated tests to validate the Flask application endpoints.
+Pytest executes automated tests to validate the Flask application.
 
-
+The current test suite contains two automated tests.
 
 ### 4. JUnit Test Reporting
 
-Jenkins publishes test results in its Test Result section using the JUnit plugin.
+Jenkins publishes test results using the JUnit plugin.
 
-
+Test results are available in the Jenkins build's Test Result section.
 
 ### 5. Docker Image Build
 
-Jenkins builds a Docker image using the Dockerfile.
+Jenkins builds the application image using:
 
+```powershell
+docker build -t aws-cloud-cicd:build-8 -f docker/Dockerfile .
+```
 
+Each Jenkins build uses a unique image tag based on its build number.
 
-**Docker image:** `aws-cloud-cicd:v1`
+Example:
 
+```text
+aws-cloud-cicd:build-7
+aws-cloud-cicd:build-8
+```
 
+### 6. Automated Deployment
+
+The deployment script:
+
+- Identifies the previously deployed image.
+- Removes the existing application container.
+- Starts the new Docker container.
+- Maps host port `5001` to container port `5000`.
+- Checks application health.
+
+Script location:
+
+```text
+scripts/deploy-with-rollback.ps1
+```
+
+### 7. Automated Rollback
+
+If the new container cannot start or fails its health check:
+
+- The failed container is removed.
+- The previous Docker image is identified.
+- The previous application version is restarted.
+- A health check verifies the restored application.
+
+A failed deployment is reported as a failed release even when rollback successfully restores the previous application.
 
 ## Application Endpoints
 
-
-
 | Endpoint | Description |
-
 |---|---|
-
 | `/` | Application information |
-
 | `/health` | Application health status |
 
+The Flask application listens on port `5000` inside the container.
 
+The local application is accessible through:
 
-The application runs on port `5000` inside the container.
-
-
+```text
+http://localhost:5001
+```
 
 ## Run the Application Locally
 
-
-
 ### Build Docker Image
 
-
-
 ```powershell
-
 docker build -t aws-cloud-cicd:v1 -f docker/Dockerfile .
-
 ```
-
-
 
 ### Start Docker Container
 
-
-
 ```powershell
-
 docker run -d --name aws-cicd-verify -p 5001:5000 aws-cloud-cicd:v1
-
 ```
-
-
 
 ### Test Application
 
-
-
 ```powershell
-
 Invoke-RestMethod http://localhost:5001/
-
-```
-
-
-
-```powershell
-
 Invoke-RestMethod http://localhost:5001/health
-
 ```
-
-
 
 ### Stop and Remove Container
 
-
-
 ```powershell
-
 docker stop aws-cicd-verify
-
 docker rm aws-cicd-verify
-
 ```
-
-
 
 ## Jenkins Pipeline Configuration
 
+- Jenkins runs as a Windows service.
+- The Jenkins job uses Pipeline Script from SCM.
+- GitHub private repository access is configured through Jenkins credentials.
+- Jenkinsfile location: `jenkins/Jenkinsfile`.
+- Docker provides a consistent Python testing environment.
+- SCM polling checks the repository for changes.
+- The deployment stage executes the PowerShell rollback script.
 
+## Rollback Testing
 
-\- Jenkins runs as a Windows service.
+Rollback functionality was tested by intentionally attempting to deploy a nonexistent Docker image:
 
-\- Pipeline is configured using Pipeline Script from SCM.
+```text
+aws-cloud-cicd:rollback-test-does-not-exist
+```
 
-\- GitHub private repository access is configured through Jenkins credentials.
+Expected behavior:
 
-\- Jenkinsfile location: `jenkins/Jenkinsfile`.
+1. Docker fails to start the nonexistent image.
+2. The deployment script detects the failure.
+3. The previously deployed image is restored.
+4. The health check confirms successful recovery.
 
-\- Docker is used to provide a consistent Python testing environment.
+Verified test output:
 
+```text
+Previous image: aws-cloud-cicd:build-8
+Deployment failed: Failed to start the new container.
+Rolling back to previous image: aws-cloud-cicd:build-8
+Rollback successful. Previous application restored.
+```
 
+The restored container was independently verified:
+
+```text
+Image: aws-cloud-cicd:build-8 | Status: running
+
+status
+------
+healthy
+```
 
 ## Current Project Status
 
-
-
-\- \[x] Flask application developed.
-
-\- \[x] GitHub repository configured.
-
-\- \[x] Jenkins installed and configured.
-
-\- \[x] GitHub repository connected to Jenkins.
-
-\- \[x] Python dependencies installed through Docker.
-
-\- \[x] Automated Pytest execution.
-
-\- \[x] JUnit test report publishing.
-
-\- \[x] Docker image successfully built.
-
-\- \[x] Docker container successfully started.
-
-\- \[x] Application endpoints validated.
-
-
+- [x] Flask application developed.
+- [x] GitHub repository configured.
+- [x] Jenkins installed and configured.
+- [x] GitHub repository connected to Jenkins.
+- [x] SCM polling configured.
+- [x] Python dependencies installed through Docker.
+- [x] Automated Pytest execution.
+- [x] JUnit test report publishing.
+- [x] Docker image build.
+- [x] Unique Docker image tags.
+- [x] Automated application deployment.
+- [x] Application health checks.
+- [x] Deployment rollback implementation.
+- [x] Failed deployment simulation.
+- [x] Successful rollback verification.
+- [x] GitHub repository synchronized.
 
 ## Future Enhancements
 
-
-
-\- \[ ] Configure GitHub webhook for automatic builds.
-
-\- \[ ] Push Docker images to Docker Hub or Amazon ECR.
-
-\- \[ ] Provision AWS infrastructure using Terraform.
-
-\- \[ ] Deploy the application on AWS.
-
-\- \[ ] Implement automated deployment.
-
-\- \[ ] Add monitoring and logging.
-
-
+- [ ] Configure GitHub webhooks for event-driven builds.
+- [ ] Push Docker images to Docker Hub or Amazon ECR.
+- [ ] Provision AWS infrastructure using Terraform.
+- [ ] Deploy the application on AWS.
+- [ ] Implement cloud monitoring and centralized logging.
+- [ ] Add deployment notifications.
 
 ## Repository
 
-
-
 GitHub: https://github.com/vijay4-collab/AWS-Cloud-CI-CD-Pipeline-Automation
-
-
 
 ## Author
 
-
-
 Vijay R
-
-
 
 B.E. Computer Science and Engineering
 
-
-
-**Project Focus:** Cloud Computing | DevOps | CI/CD Automation
-
-
-
-
-
-
-SCM polling verification: Jenkins checks this repository for changes.
+**Project Focus:** Cloud Computing | DevOps | CI/CD Automation | Docker | Jenkins
