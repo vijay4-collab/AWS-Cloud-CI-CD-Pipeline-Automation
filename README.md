@@ -358,3 +358,5 @@ B.E. Computer Science and Engineering
 
 
 
+
+SCM polling verification: Jenkins checks this repository for changes.
