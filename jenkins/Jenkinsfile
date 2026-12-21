@@ -1,0 +1,44 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    environment {
+        IMAGE_NAME = "aws-cloud-cicd:v1"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Source code is available in the Jenkins workspace.'
+            }
+        }
+
+        stage('Install Dependencies and Run Tests') {
+            steps {
+                bat '''
+                    docker run --rm -v "%WORKSPACE%:/app" -w /app python:3.13-slim sh -c "python -m pip install --no-cache-dir -r requirements-dev.txt && python -m pytest -v"
+                '''
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                bat '''
+                    docker build -t %IMAGE_NAME% -f docker/Dockerfile .
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI pipeline completed successfully.'
+        }
+        failure {
+            echo 'CI pipeline failed. Check the console output.'
+        }
+    }
+}
