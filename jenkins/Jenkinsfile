@@ -7,6 +7,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = "aws-cloud-cicd:v1"
+        CONTAINER_NAME = "aws-cicd-app"
     }
 
     stages {
@@ -31,6 +32,18 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy Application') {
+            steps {
+                bat '''
+                    docker rm -f %CONTAINER_NAME% 2>NUL
+                    docker run -d --restart unless-stopped --name %CONTAINER_NAME% -p 5001:5000 %IMAGE_NAME%
+                    if errorlevel 1 exit /b 1
+
+                    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $deadline = (Get-Date).AddSeconds(60); do { try { $response = Invoke-RestMethod -Uri 'http://localhost:5001/health' -TimeoutSec 5; if ($response.status -eq 'healthy') { Write-Host 'Health check passed'; exit 0 } } catch { }; Start-Sleep -Seconds 3 } while ((Get-Date) -lt $deadline); Write-Error 'Health check failed'; exit 1"
+                '''
+            }
+        }
     }
 
     post {
@@ -38,10 +51,10 @@ pipeline {
             junit 'test-results.xml'
         }
         success {
-            echo 'CI pipeline completed successfully.'
+            echo 'CI/CD pipeline completed successfully.'
         }
         failure {
-            echo 'CI pipeline failed. Check the console output.'
+            echo 'CI/CD pipeline failed. Check the console output.'
         }
     }
 }
