@@ -12,14 +12,14 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                echo 'Source code is available in the Jenkins workspace.'
+                echo 'Source code checked out from GitHub.'
             }
         }
 
         stage('Install Dependencies and Run Tests') {
             steps {
                 bat '''
-                    docker run --rm -v "%WORKSPACE%:/app" -w /app python:3.13-slim sh -c "python -m pip install --no-cache-dir -r requirements-dev.txt && python -m pytest -v"
+                    docker run --rm -v "%WORKSPACE%:/app" -w /app python:3.13-slim sh -c "python -m pip install --no-cache-dir -r requirements-dev.txt && python -m pytest -v --junitxml=test-results.xml"
                 '''
             }
         }
@@ -34,6 +34,9 @@ pipeline {
     }
 
     post {
+        always {
+            junit 'test-results.xml'
+        }
         success {
             echo 'CI pipeline completed successfully.'
         }
